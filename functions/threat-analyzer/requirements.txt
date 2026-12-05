@@ -1,0 +1,2 @@
+appwrite==28.5.0
+google-genai==3.7.0

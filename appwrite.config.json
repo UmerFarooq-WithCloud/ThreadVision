@@ -1,0 +1,22 @@
+{
+  "projectId": "<YOUR_PROJECT_ID>",
+  "endpoint": "<YOUR_APPWRITE_ENDPOINT>",
+  "functions": [
+    {
+      "$id": "threat-analyzer",
+      "name": "threat-analyzer",
+      "runtime": "python-3.12",
+      "specification": "s-1vcpu-512mb",
+      "execute": [],
+      "events": ["buckets.6b13b48c0035ea7cce40.files.*.create"],
+      "scopes": ["files.read", "rows.write"],
+      "schedule": "",
+      "timeout": 300,
+      "enabled": true,
+      "logging": true,
+      "entrypoint": "src/main.py",
+      "commands": "pip install -r requirements.txt",
+      "path": "functions/threat-analyzer"
+    }
+  ]
+}
