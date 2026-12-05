@@ -26,6 +26,7 @@ BASE_COLUMNS = [
     ("severity", "varchar", 32, True),
     ("source_ip", "varchar", 255, True),
     ("advice", "text", None, True),
+    ("source", "varchar", 64, False),
 ]
 METADATA_COLUMNS = [
     ("file_id", "varchar", 64, False),

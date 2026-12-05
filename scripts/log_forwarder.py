@@ -27,6 +27,7 @@ do not spend Gemini calls on one or two lines at a time.
 import argparse
 import json
 import os
+import socket
 import sys
 import time
 from datetime import datetime, timezone
@@ -92,9 +93,11 @@ def read_new_bytes(path, state):
     return data.decode("utf-8", errors="replace"), state
 
 
-def upload_chunk(storage, bucket_id, source_name, text):
+def upload_chunk(storage, bucket_id, source_name, text, source_tag):
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-    name = f"{Path(source_name).stem}-{stamp}.log"
+    base = f"{Path(source_name).stem}-{stamp}.log"
+    # "<source>~~<name>" lets the function tag each row with the machine it came from.
+    name = f"{source_tag}~~{base}" if source_tag else base
     result = storage.create_file(
         bucket_id=bucket_id, file_id=ID.unique(),
         file=InputFile.from_bytes(text.encode("utf-8"), filename=name),
@@ -120,13 +123,15 @@ def main():
     parser.add_argument("--min-lines", type=int, default=MIN_NEW_LINES,
                         help=f"min new lines before uploading (default {MIN_NEW_LINES})")
     parser.add_argument("--once", action="store_true", help="check once and exit")
+    parser.add_argument("--source", help="label for this machine (default: its hostname)")
     args = parser.parse_args()
 
+    source_tag = (args.source or socket.gethostname() or "server").strip()[:64]
     targets = collect_targets(args)
     storage, bucket_id = make_storage()
     state = load_state()
 
-    print(f"Watching {len(targets)} file(s), every {args.interval}s. Ctrl+C to stop.")
+    print(f"Watching {len(targets)} file(s) as source '{source_tag}', every {args.interval}s. Ctrl+C to stop.")
     for t in targets:
         print(f"  - {t}")
 
@@ -145,7 +150,7 @@ def main():
                         state[key]["offset"] -= len(text.encode("utf-8"))
                     continue
                 try:
-                    file_id, name = upload_chunk(storage, bucket_id, path.name, "\n".join(lines))
+                    file_id, name = upload_chunk(storage, bucket_id, path.name, "\n".join(lines), source_tag)
                     print(f"[{datetime.now():%H:%M:%S}] {path.name}: sent {len(lines)} lines -> {name} ({file_id})")
                     save_state(state)
                 except AppwriteException as exc:

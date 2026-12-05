@@ -3,8 +3,10 @@
 # Install the ThreatVision log forwarder as a systemd service on an Ubuntu server.
 #
 # Run it from the repo root, as root:
-#     sudo bash deploy/install_forwarder.sh                 # watches /var/log/auth.log
-#     sudo bash deploy/install_forwarder.sh /var/log/nginx/access.log
+#     sudo bash deploy/install_forwarder.sh                                   # auth.log, source = hostname
+#     sudo bash deploy/install_forwarder.sh /var/log/auth.log ubuntu-server1  # name this server
+#
+# The second argument is the label shown in the dashboard's "Server" column.
 #
 # Needs a filled-in .env in the repo root first (APPWRITE_ENDPOINT,
 # APPWRITE_PROJECT_ID, APPWRITE_API_KEY, APPWRITE_BUCKET_ID).
@@ -12,6 +14,7 @@
 set -euo pipefail
 
 LOG_FILE="${1:-/var/log/auth.log}"
+SOURCE_NAME="${2:-}"
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 PY="$(command -v python3 || true)"
 SERVICE_NAME="threat-forwarder"
@@ -37,6 +40,11 @@ echo ">> Installing Python dependencies..."
 "$PY" -m pip install --quiet --break-system-packages appwrite python-dotenv 2>/dev/null \
   || "$PY" -m pip install --quiet appwrite python-dotenv
 
+SOURCE_ARG=""
+if [[ -n "$SOURCE_NAME" ]]; then
+  SOURCE_ARG=" --source $SOURCE_NAME"
+fi
+
 echo ">> Writing $SERVICE_PATH ..."
 cat > "$SERVICE_PATH" <<EOF
 [Unit]
@@ -48,7 +56,7 @@ Wants=network-online.target
 Type=simple
 User=root
 WorkingDirectory=$REPO_DIR
-ExecStart=$PY $REPO_DIR/scripts/log_forwarder.py $LOG_FILE
+ExecStart=$PY $REPO_DIR/scripts/log_forwarder.py $LOG_FILE$SOURCE_ARG
 Restart=always
 RestartSec=10
 StandardOutput=journal

@@ -52,7 +52,13 @@ soc-threat-analyzer/
 │   ├── setup_threat_logs.py        # creates threat_logs columns (idempotent)
 │   ├── upload_sample.py            # uploads samples/*.log to the bucket
 │   ├── deploy_function.py          # creates/updates + deploys the function via the SDK
-│   └── check_gemini.py             # verifies GEMINI_API_KEY works
+│   ├── check_gemini.py             # verifies GEMINI_API_KEY works
+│   ├── log_forwarder.py            # tails a server's logs and ships new lines to the bucket
+│   └── resource_monitor.py         # alerts when CPU / connection load is too high
+├── deploy/
+│   ├── install_forwarder.sh        # install the forwarder as a systemd service (Ubuntu)
+│   ├── install_monitor.sh          # install the resource monitor as a systemd service (Ubuntu)
+│   └── threat-forwarder.service    # reference systemd unit
 ├── samples/                        # ssh_bruteforce.log, sql_injection.log, benign.log
 ├── dashboard/
 │   ├── server.py                   # local server: serves the page + JSON API (key stays server-side)
@@ -60,6 +66,30 @@ soc-threat-analyzer/
 ├── start-dashboard.bat             # double-click to open the dashboard (Windows)
 └── tests/test_main.py              # pytest, fully mocked, no network
 ```
+
+## Connecting live servers
+
+Each monitored server runs two small agents that feed the same pipeline. Every
+uploaded log is tagged with a **source** (the server name), shown in the dashboard's
+"Server" column and "By server" chart.
+
+On each Ubuntu server, as root, from the repo root (with a filled-in `.env`):
+
+```bash
+# 1. ship auth/web logs -> detects brute force, SQLi, etc.
+sudo bash deploy/install_forwarder.sh /var/log/auth.log ubuntu-server1
+
+# 2. alert on high CPU / connection load -> detects DoS, crypto-mining, runaway load
+sudo bash deploy/install_monitor.sh ubuntu-server1 80 100   # name, CPU%, conns-per-IP
+```
+
+Both install as systemd services (auto-start on boot, restart on crash). Check them
+with `sudo systemctl status threat-forwarder` / `threat-monitor` and
+`sudo journalctl -u threat-forwarder -f`.
+
+The agents read `.env` locally, so **no private SSH key or Appwrite key is ever sent
+to this project or to the browser.** Give the servers an Appwrite key scoped to
+`files.write` only.
 
 ## Environment variables
 

@@ -216,6 +216,7 @@
     <div class="card"><h2>By severity</h2><div class="bars" id="chartSeverity"></div></div>
     <div class="card"><h2>Top attack types</h2><div class="bars" id="chartAttacks"></div></div>
     <div class="card"><h2>Top source IPs</h2><div class="bars" id="chartIps"></div></div>
+    <div class="card"><h2>By server</h2><div class="bars" id="chartSources"></div></div>
   </section>
 
   <section class="grid two">
@@ -242,8 +243,8 @@
     </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Time</th><th>Severity</th><th>Attack type</th><th>Source IP</th><th>Advice</th></tr></thead>
-        <tbody id="rows"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+        <thead><tr><th>Time</th><th>Server</th><th>Severity</th><th>Attack type</th><th>Source IP</th><th>Advice</th></tr></thead>
+        <tbody id="rows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
       </table>
     </div>
   </section>
@@ -368,6 +369,10 @@ function renderSummary() {
   renderBars($("chartIps"),
     topCounts(rows.flatMap((r) => splitList(r.source_ip)).filter((ip) => ip.toLowerCase() !== "unknown"), 6),
     { colorFor: () => "var(--bar)", total: rows.length, emptyText: "No attacker IPs yet" });
+
+  renderBars($("chartSources"),
+    topCounts(rows.map((r) => r.source || "Manual upload"), 8),
+    { colorFor: () => "var(--bar)", total: rows.length, emptyText: "No sources yet" });
 }
 
 // ---------------------------------------------------------------- table
@@ -396,10 +401,10 @@ function renderTable() {
   const q = state.search.toLowerCase();
   const rows = state.rows.filter((r) =>
     (state.filter === "All" || r.severity === state.filter) &&
-    (!q || [r.attack_type, r.source_ip, r.advice, r.severity, r.file_name].some((v) => String(v || "").toLowerCase().includes(q))));
+    (!q || [r.attack_type, r.source_ip, r.advice, r.severity, r.source, r.file_name].some((v) => String(v || "").toLowerCase().includes(q))));
 
   if (!rows.length) {
-    body.append(el("tr", {}, el("td", { colspan: "5", class: "empty" },
+    body.append(el("tr", {}, el("td", { colspan: "6", class: "empty" },
       state.rows.length ? "No rows match this filter." : "No logs analyzed yet. Upload one above.")));
     return;
   }
@@ -409,13 +414,14 @@ function renderTable() {
     const toggle = () => { isOpen ? state.open.delete(id) : state.open.add(id); renderTable(); };
     body.append(el("tr", { class: "main", onclick: toggle, title: "Click to show full advice" },
       el("td", { class: "time", title: new Date(r.$createdAt).toLocaleString() }, relTime(r.$createdAt)),
+      el("td", {}, r.source || "Manual upload"),
       el("td", {}, sevBadge(r.severity)),
       el("td", {}, r.attack_type),
       el("td", { class: "ip" }, r.source_ip),
       el("td", {}, el("span", { class: "advice-preview" }, isOpen ? "▲ hide" : r.advice))));
     if (isOpen) {
       const list = el("ol", { class: "advice-list" }, ...adviceItems(r.advice).map((a) => el("li", {}, a)));
-      body.append(el("tr", { class: "detail" }, el("td", { colspan: "5" },
+      body.append(el("tr", { class: "detail" }, el("td", { colspan: "6" },
         el("strong", {}, "Recommended actions"), list,
         el("div", { class: "meta" },
           `Row ${id} · ${new Date(r.$createdAt).toLocaleString()}` + (r.file_name ? ` · file ${r.file_name}` : "")))));

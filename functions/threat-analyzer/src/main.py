@@ -42,6 +42,10 @@ FIELD_LIMITS = {
 LOG_START = "<<<LOG_START>>>"
 LOG_END = "<<<LOG_END>>>"
 
+# The forwarder names files "<source>~~<name>.log" so each row knows its origin.
+SOURCE_SEP = "~~"
+DEFAULT_SOURCE = "Manual upload"
+
 ANALYSIS_SCHEMA = {
     "type": "object",
     "properties": {
@@ -346,6 +350,10 @@ def main(context):
 
         # 4. Save to threat_logs.
         data_row = dict(analysis)
+        source = DEFAULT_SOURCE
+        if file_name and SOURCE_SEP in file_name:
+            source = file_name.split(SOURCE_SEP, 1)[0].strip() or DEFAULT_SOURCE
+        data_row["source"] = source[:64]
         if store_metadata:
             data_row["file_id"] = str(file_id)[:64]
             data_row["file_name"] = str(file_name or "")[:255]

@@ -75,7 +75,7 @@ def fetch_rows():
             break
         cursor = batch[-1]["$id"]
     keep = ("$id", "$createdAt", "attack_type", "severity", "source_ip", "advice",
-            "file_id", "file_name")
+            "source", "file_id", "file_name")
     return [{k: r.get(k) for k in keep if k in r} for r in rows]
 
 

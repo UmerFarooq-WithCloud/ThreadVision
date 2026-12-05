@@ -157,8 +157,14 @@ def test_event_flow_saves_row():
     row = FakeTables.rows[0]
     assert row["database_id"] == m.DEFAULT_DATABASE_ID
     assert row["table_id"] == "threat_logs"
-    assert row["data"] == GOOD_ANALYSIS
+    assert {k: row["data"][k] for k in GOOD_ANALYSIS} == GOOD_ANALYSIS
+    assert row["data"]["source"] == "Manual upload"  # file name "ssh.log" carries no ~~ tag
     assert row["row_id"]
+
+
+def test_source_from_filename():
+    m.main(event_ctx(body={"$id": "abc", "bucketId": BUCKET, "name": "ubuntu-server1~~auth-x.log"}))
+    assert FakeTables.rows[0]["data"]["source"] == "ubuntu-server1"
 
 
 def test_prompt_wraps_log_and_uses_schema():
