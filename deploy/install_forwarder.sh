@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+#
+# Install the ThreatVision log forwarder as a systemd service on an Ubuntu server.
+#
+# Run it from the repo root, as root:
+#     sudo bash deploy/install_forwarder.sh                 # watches /var/log/auth.log
+#     sudo bash deploy/install_forwarder.sh /var/log/nginx/access.log
+#
+# Needs a filled-in .env in the repo root first (APPWRITE_ENDPOINT,
+# APPWRITE_PROJECT_ID, APPWRITE_API_KEY, APPWRITE_BUCKET_ID).
+#
+set -euo pipefail
+
+LOG_FILE="${1:-/var/log/auth.log}"
+REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+PY="$(command -v python3 || true)"
+SERVICE_NAME="threat-forwarder"
+SERVICE_PATH="/etc/systemd/system/${SERVICE_NAME}.service"
+
+if [[ $EUID -ne 0 ]]; then
+  echo "ERROR: run this with sudo (needs to read system logs and write the service)."
+  exit 1
+fi
+if [[ -z "$PY" ]]; then
+  echo "ERROR: python3 not found. Install it:  sudo apt install -y python3 python3-pip"
+  exit 1
+fi
+if [[ ! -f "$REPO_DIR/.env" ]]; then
+  echo "ERROR: $REPO_DIR/.env is missing. Create it (see .env.example) before installing."
+  exit 1
+fi
+if [[ ! -f "$LOG_FILE" ]]; then
+  echo "WARNING: $LOG_FILE does not exist yet. The service will wait for it to appear."
+fi
+
+echo ">> Installing Python dependencies..."
+"$PY" -m pip install --quiet --break-system-packages appwrite python-dotenv 2>/dev/null \
+  || "$PY" -m pip install --quiet appwrite python-dotenv
+
+echo ">> Writing $SERVICE_PATH ..."
+cat > "$SERVICE_PATH" <<EOF
+[Unit]
+Description=ThreatVision AI log forwarder
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=$REPO_DIR
+ExecStart=$PY $REPO_DIR/scripts/log_forwarder.py $LOG_FILE
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+# Secrets are read from $REPO_DIR/.env by the script itself.
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+echo ">> Enabling and starting the service..."
+systemctl daemon-reload
+systemctl enable --now "${SERVICE_NAME}.service"
+sleep 2
+systemctl --no-pager --full status "${SERVICE_NAME}.service" || true
+
+cat <<EOF
+
+Done. The forwarder now runs on boot and restarts if it crashes.
+
+Useful commands:
+  sudo systemctl status ${SERVICE_NAME}        # is it running?
+  sudo journalctl -u ${SERVICE_NAME} -f        # watch what it uploads, live
+  sudo systemctl restart ${SERVICE_NAME}       # apply .env or code changes
+  sudo systemctl stop ${SERVICE_NAME}          # stop it
+  sudo systemctl disable ${SERVICE_NAME}       # don't start on boot
+EOF

@@ -1,0 +1,26 @@
+# Reference systemd unit (for learning). The install script
+# `deploy/install_forwarder.sh` generates the real one with the correct
+# absolute paths for your server, so you normally do not edit this by hand.
+#
+# If you install manually, copy this to /etc/systemd/system/threat-forwarder.service
+# and replace /root/ThreatVision-AI with your actual repo path, then:
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now threat-forwarder
+
+[Unit]
+Description=ThreatVision AI log forwarder
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/root/ThreatVision-AI
+ExecStart=/usr/bin/python3 /root/ThreatVision-AI/scripts/log_forwarder.py /var/log/auth.log
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
