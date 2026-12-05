@@ -32,9 +32,19 @@ if [[ ! -f "$REPO_DIR/.env" ]]; then
   exit 1
 fi
 
-echo ">> Installing Python dependencies..."
-"$PY" -m pip install --quiet --break-system-packages appwrite python-dotenv psutil 2>/dev/null \
-  || "$PY" -m pip install --quiet appwrite python-dotenv psutil
+VENV="$REPO_DIR/.venv"
+if [[ ! -x "$VENV/bin/python" ]]; then
+  echo ">> Creating virtual environment..."
+  if ! "$PY" -m venv "$VENV" 2>/dev/null; then
+    echo ">> Installing python3-venv..."
+    apt-get update -qq && apt-get install -y -qq python3-venv python3-full
+    "$PY" -m venv "$VENV"
+  fi
+fi
+echo ">> Installing Python dependencies into the virtual environment..."
+"$VENV/bin/pip" install --quiet --upgrade pip
+"$VENV/bin/pip" install --quiet appwrite python-dotenv psutil
+PYBIN="$VENV/bin/python"
 
 SOURCE_ARG=""
 if [[ -n "$SOURCE_NAME" ]]; then
@@ -52,7 +62,7 @@ Wants=network-online.target
 Type=simple
 User=root
 WorkingDirectory=$REPO_DIR
-ExecStart=$PY $REPO_DIR/scripts/resource_monitor.py --cpu $CPU_THRESHOLD --conns $CONN_THRESHOLD$SOURCE_ARG
+ExecStart=$PYBIN $REPO_DIR/scripts/resource_monitor.py --cpu $CPU_THRESHOLD --conns $CONN_THRESHOLD$SOURCE_ARG
 Restart=always
 RestartSec=10
 StandardOutput=journal
