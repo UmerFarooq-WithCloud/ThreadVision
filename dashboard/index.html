@@ -176,6 +176,17 @@
   }
   #tip.on { opacity: 1; }
   .banner { border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; border: 1px solid var(--sev-critical); color: var(--bad-text); background: var(--surface); }
+
+  /* Alert toasts (new Critical/High rows) */
+  #alerts { position: fixed; right: 16px; bottom: 16px; z-index: 20; display: flex; flex-direction: column; gap: 10px; max-width: min(360px, calc(100vw - 32px)); }
+  .toast { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--sev-info); border-radius: 10px; padding: 10px 12px; box-shadow: 0 10px 28px rgba(0,0,0,.26); opacity: 0; transform: translateX(24px); transition: opacity .25s, transform .25s; }
+  .toast.in { opacity: 1; transform: none; }
+  .toast-head { display: flex; align-items: center; gap: 7px; }
+  .toast-head strong { text-transform: uppercase; letter-spacing: .03em; font-size: 12px; }
+  .toast-x { margin-left: auto; background: none; border: none; font-size: 18px; line-height: 1; color: var(--ink-2); cursor: pointer; padding: 0 2px; }
+  .toast-title { font-weight: 600; margin-top: 6px; }
+  .toast-ip { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+  .toast-advice { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -238,6 +249,7 @@
   </section>
 </div>
 <div id="tip" role="tooltip"></div>
+<div id="alerts" aria-live="assertive"></div>
 
 <script>
 "use strict";
@@ -251,7 +263,8 @@ const SEV_VAR = {
 };
 const REFRESH_MS = 15000;
 
-const state = { rows: [], filter: "All", search: "", open: new Set(), pendingUploads: 0 };
+const state = { rows: [], filter: "All", search: "", open: new Set(), pendingUploads: 0,
+                seen: new Set(), firstLoad: true };
 const $ = (id) => document.getElementById(id);
 
 function el(tag, attrs = {}, ...children) {
@@ -442,6 +455,24 @@ function renderExecutions(data) {
   }
 }
 
+// ---------------------------------------------------------------- alert toasts
+function showAlert(r) {
+  const stack = $("alerts");
+  const color = `var(${SEV_VAR[r.severity] || "--sev-info"})`;
+  const card = el("div", { class: "toast", style: `border-left-color:${color}` },
+    el("div", { class: "toast-head" }, sevDot(r.severity),
+      el("strong", { style: `color:${color}` }, `${r.severity} threat detected`),
+      el("button", { class: "toast-x", type: "button", "aria-label": "Dismiss",
+        onclick: () => card.remove() }, "×")),
+    el("div", { class: "toast-title" }, r.attack_type),
+    el("div", { class: "toast-ip" }, "Source: " + r.source_ip),
+    el("div", { class: "toast-advice" }, adviceItems(r.advice)[0] || ""));
+  stack.prepend(card);
+  requestAnimationFrame(() => card.classList.add("in"));
+  setTimeout(() => { card.classList.remove("in"); setTimeout(() => card.remove(), 300); }, 18000);
+  while (stack.children.length > 4) stack.lastChild.remove();
+}
+
 // ---------------------------------------------------------------- data loading
 async function getJSON(url) {
   const res = await fetch(url, { cache: "no-store" });
@@ -458,6 +489,14 @@ async function refresh() {
     const [rows, execs] = await Promise.all([getJSON("/api/rows"), getJSON("/api/executions")]);
     const before = state.rows.length;
     state.rows = rows;
+    // Pop an alert for each NEW Critical/High row (not on the very first load).
+    const fresh = rows.filter((r) => !state.seen.has(r.$id));
+    rows.forEach((r) => state.seen.add(r.$id));
+    if (!state.firstLoad) {
+      fresh.filter((r) => r.severity === "Critical" || r.severity === "High")
+           .reverse().forEach(showAlert);
+    }
+    state.firstLoad = false;
     renderSummary(); renderChips(); renderTable(); renderExecutions(execs);
     if (state.pendingUploads && rows.length > before) {
       state.pendingUploads = Math.max(0, state.pendingUploads - (rows.length - before));
@@ -516,6 +555,13 @@ $("refreshBtn").addEventListener("click", refresh);
 
 refresh();
 setInterval(refresh, REFRESH_MS);
+
+// ?demo=1 shows a sample alert so you can see what a popup looks like.
+if (new URLSearchParams(location.search).get("demo")) {
+  showAlert({ $id: "demo", severity: "Critical", attack_type: "SSH Brute Force",
+    source_ip: "100.58.202.103",
+    advice: "1. Block the source IP at the firewall. 2. Enable fail2ban. 3. Disable SSH password login." });
+}
 </script>
 </body>
 </html>
