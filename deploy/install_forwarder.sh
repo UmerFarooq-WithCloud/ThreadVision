@@ -3,17 +3,19 @@
 # Install the ThreatVision log forwarder as a systemd service on an Ubuntu server.
 #
 # Run it from the repo root, as root:
-#     sudo bash deploy/install_forwarder.sh                                   # auth.log, source = hostname
-#     sudo bash deploy/install_forwarder.sh /var/log/auth.log ubuntu-server1  # name this server
+#     sudo bash deploy/install_forwarder.sh journal ubuntu-server1            # read the systemd journal (recommended)
+#     sudo bash deploy/install_forwarder.sh /var/log/auth.log ubuntu-server1  # read a log file instead
 #
 # The second argument is the label shown in the dashboard's "Server" column.
+# Default (no first argument) is journal mode, which works on all modern
+# systemd servers whether or not /var/log/auth.log exists.
 #
 # Needs a filled-in .env in the repo root first (APPWRITE_ENDPOINT,
 # APPWRITE_PROJECT_ID, APPWRITE_API_KEY, APPWRITE_BUCKET_ID).
 #
 set -euo pipefail
 
-LOG_FILE="${1:-/var/log/auth.log}"
+LOG_FILE="${1:-journal}"
 SOURCE_NAME="${2:-}"
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 PY="$(command -v python3 || true)"
@@ -32,8 +34,12 @@ if [[ ! -f "$REPO_DIR/.env" ]]; then
   echo "ERROR: $REPO_DIR/.env is missing. Create it (see .env.example) before installing."
   exit 1
 fi
-if [[ ! -f "$LOG_FILE" ]]; then
-  echo "WARNING: $LOG_FILE does not exist yet. The service will wait for it to appear."
+if [[ "$LOG_FILE" != "journal" && -f "$LOG_FILE" ]]; then
+  INPUT_ARG="$LOG_FILE"
+  echo ">> Forwarding log file: $LOG_FILE"
+else
+  INPUT_ARG="--journal"
+  echo ">> Forwarding auth events from the systemd journal."
 fi
 
 VENV="$REPO_DIR/.venv"
@@ -66,7 +72,7 @@ Wants=network-online.target
 Type=simple
 User=root
 WorkingDirectory=$REPO_DIR
-ExecStart=$PYBIN $REPO_DIR/scripts/log_forwarder.py $LOG_FILE$SOURCE_ARG
+ExecStart=$PYBIN -u $REPO_DIR/scripts/log_forwarder.py $INPUT_ARG$SOURCE_ARG
 Restart=always
 RestartSec=10
 StandardOutput=journal

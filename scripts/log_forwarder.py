@@ -28,6 +28,7 @@ import argparse
 import json
 import os
 import socket
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -42,6 +43,7 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE_FILE = ROOT / "scripts" / ".forwarder_state.json"
+JOURNAL_CURSOR = ROOT / "scripts" / ".journal_cursor"
 load_dotenv(ROOT / ".env")
 
 MIN_NEW_LINES = 5          # wait for at least this many new lines before uploading
@@ -113,6 +115,46 @@ def resolve_targets(args):
     return targets
 
 
+def read_journal():
+    """Return new auth/authpriv journal lines since last cursor (None if journalctl missing)."""
+    cmd = ["journalctl", "SYSLOG_FACILITY=10", "SYSLOG_FACILITY=4",
+           "--no-pager", "-o", "short-iso", f"--cursor-file={JOURNAL_CURSOR}"]
+    if not JOURNAL_CURSOR.exists():
+        cmd += ["--since", "15 min ago"]  # first run: don't dump the whole journal
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+    except FileNotFoundError:
+        return None
+    return res.stdout or ""
+
+
+def run_journal_mode(args, storage, bucket_id, source_tag):
+    print(f"Watching systemd journal (auth events) as source '{source_tag}', "
+          f"every {args.interval}s. Ctrl+C to stop.", flush=True)
+    pending = []
+    try:
+        while True:
+            text = read_journal()
+            if text is None:
+                print("[error] journalctl not found - is this a systemd system?", flush=True)
+                break
+            pending += [ln for ln in text.splitlines() if ln.strip()]
+            if len(pending) >= args.min_lines:
+                try:
+                    file_id, name = upload_chunk(storage, bucket_id, "journal", "\n".join(pending), source_tag)
+                    print(f"[{datetime.now():%H:%M:%S}] sent {len(pending)} journal lines -> {name} ({file_id})", flush=True)
+                    pending = []
+                except AppwriteException as exc:
+                    print(f"[error] {exc.code} {exc.message}", flush=True)
+            else:
+                print(f"[{datetime.now():%H:%M:%S}] {len(pending)} new auth line(s) (waiting for {args.min_lines})", flush=True)
+            if args.once:
+                break
+            time.sleep(args.interval)
+    except KeyboardInterrupt:
+        print("\nStopped.")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Forward new log lines to Appwrite.")
     parser.add_argument("files", nargs="*", help="log file path(s) to watch")
@@ -122,13 +164,20 @@ def main():
                         help=f"min new lines before uploading (default {MIN_NEW_LINES})")
     parser.add_argument("--once", action="store_true", help="check once and exit")
     parser.add_argument("--source", help="label for this machine (default: its hostname)")
+    parser.add_argument("--journal", action="store_true",
+                        help="read SSH/auth events from the systemd journal instead of a file")
     args = parser.parse_args()
-
-    if not args.files and not args.dir:
-        sys.exit("ERROR: pass file path(s) or --dir <folder>.")
 
     source_tag = (args.source or socket.gethostname() or "server").strip()[:64]
     storage, bucket_id = make_storage()
+
+    if args.journal:
+        run_journal_mode(args, storage, bucket_id, source_tag)
+        return
+
+    if not args.files and not args.dir:
+        sys.exit("ERROR: pass file path(s), --dir <folder>, or --journal.")
+
     state = load_state()
     warned = set()
 

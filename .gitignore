@@ -13,8 +13,9 @@ venv/
 # Build artifacts
 *.zip
 
-# Forwarder state (local file offsets)
+# Forwarder state (local file offsets / journal cursor)
 scripts/.forwarder_state.json
+scripts/.journal_cursor
 
 # Editors / OS
 .vscode/
