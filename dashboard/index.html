@@ -25,42 +25,56 @@
     --ok: #0aac23;
     --ok-text: #006c10;
     --bad-text: #c42d2e;
+    --accent-2: #6a4ce2;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(11,11,11,.05), 0 10px 26px rgba(11,11,11,.06);
+    --shadow-lg: 0 16px 40px rgba(11,11,11,.14);
+    --tint: rgba(37,125,224,.09);
+    --ring: rgba(37,125,224,.30);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       color-scheme: dark;
-      --page: #0b0b0b;
-      --surface: #191919;
-      --ink: #efefef;
-      --ink-2: #9c9c9c;
-      --grid: #303030;
-      --axis: #474747;
-      --border: rgba(255, 255, 255, 0.10);
+      --page: #0a0c10;
+      --surface: #15181e;
+      --ink: #eef0f3;
+      --ink-2: #9aa3b0;
+      --grid: #262b33;
+      --axis: #3a414b;
+      --border: rgba(255, 255, 255, 0.09);
       --hover: rgba(255, 255, 255, 0.05);
-      --accent: #338ced;
-      --bar: #338ced;
-      --sev-low: #338ced;
-      --sev-info: #7a7a7a;
+      --accent: #4f98f0;
+      --bar: #4f98f0;
+      --sev-low: #4f98f0;
+      --sev-info: #7a828f;
       --ok-text: #53c556;
       --bad-text: #eb6263;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 30px rgba(0,0,0,.5);
+      --shadow-lg: 0 18px 46px rgba(0,0,0,.6);
+      --tint: rgba(79,152,240,.12);
+      --ring: rgba(79,152,240,.35);
     }
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --page: #0b0b0b;
-    --surface: #191919;
-    --ink: #efefef;
-    --ink-2: #9c9c9c;
-    --grid: #303030;
-    --axis: #474747;
-    --border: rgba(255, 255, 255, 0.10);
+    --page: #0a0c10;
+    --surface: #15181e;
+    --ink: #eef0f3;
+    --ink-2: #9aa3b0;
+    --grid: #262b33;
+    --axis: #3a414b;
+    --border: rgba(255, 255, 255, 0.09);
     --hover: rgba(255, 255, 255, 0.05);
-    --accent: #338ced;
-    --bar: #338ced;
-    --sev-low: #338ced;
-    --sev-info: #7a7a7a;
+    --accent: #4f98f0;
+    --bar: #4f98f0;
+    --sev-low: #4f98f0;
+    --sev-info: #7a828f;
     --ok-text: #53c556;
     --bad-text: #eb6263;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 30px rgba(0,0,0,.5);
+    --shadow-lg: 0 18px 46px rgba(0,0,0,.6);
+    --tint: rgba(79,152,240,.12);
+    --ring: rgba(79,152,240,.35);
   }
 
   * { box-sizing: border-box; }
@@ -69,40 +83,89 @@
     background: var(--page);
     color: var(--ink);
     font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(1100px 420px at 12% -8%, var(--tint), transparent 60%),
+      radial-gradient(900px 380px at 100% -12%, rgba(106,76,226,.07), transparent 55%);
+    background-attachment: fixed;
   }
-  .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 48px; }
+  .wrap { max-width: 1260px; margin: 0 auto; padding: 22px 18px 56px; }
 
   header {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
-    margin-bottom: 20px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px;
+    margin-bottom: 22px;
   }
-  header h1 { font-size: 20px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
-  header .sub { color: var(--ink-2); font-size: 13px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 40px; height: 40px; border-radius: 11px; flex: none;
+    display: grid; place-items: center; color: #fff;
+    background: linear-gradient(140deg, var(--accent), var(--accent-2));
+    box-shadow: 0 6px 16px var(--ring);
+  }
+  .logo svg { width: 22px; height: 22px; }
+  header h1 {
+    font-size: 21px; margin: 0; font-weight: 700; letter-spacing: -0.02em;
+    background: linear-gradient(90deg, var(--ink), var(--ink) 55%, var(--accent));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  header .sub { color: var(--ink-2); font-size: 12.5px; margin-top: 1px; }
   header .spacer { flex: 1; }
-  .live { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 13px; }
-  .live .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
-  .live.error .dot { background: var(--sev-critical); }
+  .live {
+    display: inline-flex; align-items: center; gap: 7px; color: var(--ink-2); font-size: 12.5px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px;
+    box-shadow: var(--shadow);
+  }
+  .live .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(10,172,35,.18); }
+  .live .dot::after {
+    content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--ok); animation: ping 1.8s ease-out infinite;
+  }
+  .live .dot { position: relative; }
+  @keyframes ping { 0% { transform: scale(1); opacity: .6; } 100% { transform: scale(2.6); opacity: 0; } }
+  .live.error .dot { background: var(--sev-critical); box-shadow: 0 0 0 3px rgba(220,60,61,.2); }
+  .live.error .dot::after { background: var(--sev-critical); animation: none; }
 
   button, .btn {
     font: inherit; color: var(--ink); background: var(--surface);
-    border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer;
+    border: 1px solid var(--border); border-radius: 10px; padding: 8px 14px; cursor: pointer;
+    font-weight: 550; box-shadow: var(--shadow); transition: background .15s, transform .08s, border-color .15s;
   }
-  button:hover, .btn:hover { background: var(--hover); }
-  button.primary { background: var(--accent); color: #fff; border-color: transparent; }
-  button.primary:hover { filter: brightness(1.08); }
+  button:hover, .btn:hover { background: var(--hover); border-color: var(--ring); }
+  button:active, .btn:active { transform: translateY(1px); }
+  button.primary { background: linear-gradient(140deg, var(--accent), var(--accent-2)); color: #fff; border-color: transparent; }
+  button.primary:hover { filter: brightness(1.07); }
 
   .card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-    padding: 16px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px; box-shadow: var(--shadow);
+    transition: box-shadow .2s, transform .2s, border-color .2s;
   }
-  .card h2 { font-size: 13px; font-weight: 600; margin: 0 0 12px; color: var(--ink-2);
-    text-transform: uppercase; letter-spacing: 0.04em; }
+  .card h2 {
+    font-size: 11.5px; font-weight: 700; margin: 0 0 14px; color: var(--ink-2);
+    text-transform: uppercase; letter-spacing: 0.07em;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card h2::before {
+    content: ""; width: 3px; height: 13px; border-radius: 2px;
+    background: linear-gradient(var(--accent), var(--accent-2));
+  }
 
   /* KPI tiles */
-  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 12px; }
-  .kpi .label { color: var(--ink-2); font-size: 13px; display: flex; align-items: center; gap: 6px; }
-  .kpi .value { font-size: 30px; font-weight: 650; margin-top: 4px; letter-spacing: -0.02em; }
-  .kpi .note { color: var(--ink-2); font-size: 12px; margin-top: 2px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .kpi { position: relative; overflow: hidden; }
+  .kpi::before {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    opacity: .9;
+  }
+  .kpi.crit::before { background: var(--sev-critical); }
+  .kpi.high::before { background: var(--sev-high); }
+  .kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); border-color: var(--ring); }
+  .kpi .label { color: var(--ink-2); font-size: 12.5px; display: flex; align-items: center; gap: 7px; font-weight: 550; }
+  .kpi .value { font-size: 34px; font-weight: 750; margin-top: 6px; letter-spacing: -0.03em; line-height: 1.05; }
+  .kpi .note { color: var(--ink-2); font-size: 11.5px; margin-top: 3px; }
 
   .grid { display: grid; gap: 12px; margin-bottom: 12px; }
   .grid.three { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
@@ -110,26 +173,38 @@
   @media (max-width: 900px) { .grid.two { grid-template-columns: 1fr; } }
 
   /* Horizontal bar lists */
-  .bars { display: flex; flex-direction: column; gap: 10px; }
-  .bar-row { display: grid; grid-template-columns: minmax(90px, 38%) 1fr auto; align-items: center; gap: 10px; border-radius: 6px; padding: 2px 4px; margin: 0 -4px; }
+  .bars { display: flex; flex-direction: column; gap: 11px; }
+  .bar-row { display: grid; grid-template-columns: minmax(90px, 38%) 1fr auto; align-items: center; gap: 10px; border-radius: 8px; padding: 3px 5px; margin: 0 -5px; transition: background .12s; }
   .bar-row:hover { background: var(--hover); }
-  .bar-label { display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .bar-label { display: flex; align-items: center; gap: 7px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
   .bar-label span.t { overflow: hidden; text-overflow: ellipsis; }
-  .bar-track { height: 12px; position: relative; border-left: 1px solid var(--axis); }
-  .bar-fill { height: 100%; border-radius: 0 4px 4px 0; transition: width .4s ease; }
-  .bar-value { font-variant-numeric: tabular-nums; color: var(--ink); min-width: 2ch; text-align: right; }
-  .empty { color: var(--ink-2); font-size: 13px; padding: 8px 0; }
+  .bar-track { height: 14px; position: relative; border-radius: 999px; background: var(--hover); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; min-width: 6px; transition: width .5s cubic-bezier(.2,.8,.2,1);
+    background-image: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,0)); }
+  .bar-value { font-variant-numeric: tabular-nums; color: var(--ink); min-width: 2ch; text-align: right; font-weight: 650; }
+  .empty { color: var(--ink-2); font-size: 13px; padding: 10px 0; }
 
   .sev-dot { width: 10px; height: 10px; border-radius: 3px; flex: none; display: inline-block; }
+
+  /* Severity pill */
+  .sev { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    font-weight: 650; font-size: 12px; padding: 3px 10px; border-radius: 999px; line-height: 1.5; }
+  .sev--Critical { color: var(--sev-critical); background: color-mix(in srgb, var(--sev-critical) 15%, transparent); }
+  .sev--High { color: var(--sev-high); background: color-mix(in srgb, var(--sev-high) 18%, transparent); }
+  .sev--Medium { color: var(--sev-medium); background: color-mix(in srgb, var(--sev-medium) 20%, transparent); }
+  .sev--Low { color: var(--sev-low); background: color-mix(in srgb, var(--sev-low) 15%, transparent); }
+  .sev--Informational { color: var(--ink-2); background: var(--hover); }
 
   /* Upload */
   .drop {
     display: block;
-    border: 1.5px dashed var(--axis); border-radius: 10px; padding: 18px; text-align: center;
+    border: 1.5px dashed var(--axis); border-radius: 12px; padding: 24px 18px; text-align: center;
     color: var(--ink-2); transition: background .15s, border-color .15s; cursor: pointer;
   }
-  .drop.over { border-color: var(--accent); background: var(--hover); }
+  .drop:hover { border-color: var(--ring); background: var(--hover); }
+  .drop.over { border-color: var(--accent); background: var(--tint); }
   .drop strong { color: var(--ink); }
+  .drop .up-ico { width: 30px; height: 30px; margin: 0 auto 8px; color: var(--accent); }
   .upload-status { margin-top: 10px; font-size: 13px; min-height: 1.4em; }
   .upload-status.ok { color: var(--ok-text); }
   .upload-status.err { color: var(--bad-text); }
@@ -144,29 +219,36 @@
   .execs .err { grid-column: 1 / -1; color: var(--bad-text); font-size: 12px; padding-left: 19px; }
 
   /* Table */
-  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
   .chip {
-    display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 5px 11px;
-    border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 13px;
+    display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 6px 12px;
+    border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 12.5px;
+    font-weight: 550; transition: background .12s, border-color .12s;
   }
-  .chip[aria-pressed="true"] { border-color: var(--ink); background: var(--hover); font-weight: 600; }
+  .chip:hover { border-color: var(--ring); }
+  .chip[aria-pressed="true"] { border-color: transparent; background: var(--accent); color: #fff; font-weight: 650; }
+  .chip[aria-pressed="true"] .sev-dot { box-shadow: 0 0 0 2px rgba(255,255,255,.5); }
   .search { flex: 1; min-width: 180px; font: inherit; color: var(--ink); background: var(--surface);
-    border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; }
-  .table-wrap { overflow-x: auto; }
+    border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; transition: border-color .15s, box-shadow .15s; }
+  .search:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
+  .table-wrap { overflow-x: auto; border-radius: 10px; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th { text-align: left; color: var(--ink-2); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--axis); white-space: nowrap; }
-  td { padding: 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
-  tbody tr.main { cursor: pointer; }
+  th { text-align: left; color: var(--ink-2); font-weight: 650; padding: 9px 12px; border-bottom: 1.5px solid var(--axis);
+    white-space: nowrap; text-transform: uppercase; letter-spacing: .04em; font-size: 11px;
+    position: sticky; top: 0; background: var(--surface); z-index: 1; }
+  td { padding: 11px 12px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+  tbody tr.main { cursor: pointer; transition: background .1s; }
   tbody tr.main:hover { background: var(--hover); }
   td.num, td.time { font-variant-numeric: tabular-nums; white-space: nowrap; }
   td.time { color: var(--ink-2); }
   td.ip { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12.5px; }
-  .sev { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 600; }
-  .advice-preview { color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; max-width: 420px; }
-  tr.detail td { background: var(--hover); padding: 12px 16px 16px; }
+  td .srv { display: inline-block; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    vertical-align: bottom; background: var(--hover); border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: 500; }
+  .advice-preview { color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; max-width: 460px; }
+  tr.detail td { background: var(--tint); padding: 14px 18px 18px; }
   .advice-list { margin: 0; padding-left: 20px; }
-  .advice-list li { margin: 4px 0; }
-  .meta { color: var(--ink-2); font-size: 12px; margin-top: 8px; }
+  .advice-list li { margin: 5px 0; }
+  .meta { color: var(--ink-2); font-size: 12px; margin-top: 10px; }
 
   /* Tooltip */
   #tip {
@@ -193,21 +275,29 @@
 <body>
 <div class="wrap">
   <header>
-    <div>
-      <h1>SOC Threat Dashboard</h1>
-      <div class="sub">Appwrite + Gemini log analysis · auto-refresh every 15 s</div>
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2l8 3v6c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V5l8-3z"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+      </span>
+      <div>
+        <h1>ThreatVision SOC</h1>
+        <div class="sub">AI log analysis · Appwrite + Gemini · auto-refresh every 15 s</div>
+      </div>
     </div>
     <div class="spacer"></div>
     <span class="live" id="live"><span class="dot"></span><span id="liveText">Connecting…</span></span>
-    <button id="refreshBtn" type="button">Refresh</button>
+    <button id="refreshBtn" type="button">↻ Refresh</button>
   </header>
 
   <div class="banner" id="banner" hidden></div>
 
   <section class="kpis" aria-label="Summary">
     <div class="card kpi"><div class="label">Logs analyzed</div><div class="value" id="kTotal">–</div><div class="note" id="kTotalNote">&nbsp;</div></div>
-    <div class="card kpi"><div class="label"><span class="sev-dot" style="background:var(--sev-critical)"></span>Critical</div><div class="value" id="kCritical">–</div><div class="note">need action now</div></div>
-    <div class="card kpi"><div class="label"><span class="sev-dot" style="background:var(--sev-high)"></span>High</div><div class="value" id="kHigh">–</div><div class="note">investigate soon</div></div>
+    <div class="card kpi crit"><div class="label"><span class="sev-dot" style="background:var(--sev-critical)"></span>Critical</div><div class="value" id="kCritical">–</div><div class="note">need action now</div></div>
+    <div class="card kpi high"><div class="label"><span class="sev-dot" style="background:var(--sev-high)"></span>High</div><div class="value" id="kHigh">–</div><div class="note">investigate soon</div></div>
     <div class="card kpi"><div class="label">Threats detected</div><div class="value" id="kThreats">–</div><div class="note" id="kThreatsNote">&nbsp;</div></div>
     <div class="card kpi"><div class="label">Unique attacker IPs</div><div class="value" id="kIps">–</div><div class="note">excluding "Unknown"</div></div>
   </section>
@@ -224,6 +314,9 @@
       <h2>Analyze a log file</h2>
       <label class="drop" id="drop">
         <input type="file" id="fileInput" hidden>
+        <svg class="up-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
+        </svg>
         <div><strong>Drop a .log / .txt file here</strong> or click to choose</div>
         <div style="font-size:12px;margin-top:4px">It is uploaded to the bucket; the function analyzes it in about 30–60 s.</div>
       </label>
@@ -287,7 +380,8 @@ function sevDot(sev) {
   return el("span", { class: "sev-dot", style: `background:var(${SEV_VAR[sev] || "--sev-info"})` });
 }
 function sevBadge(sev) {
-  return el("span", { class: "sev" }, sevDot(sev), sev);
+  const name = SEVERITIES.includes(sev) ? sev : "Informational";
+  return el("span", { class: "sev sev--" + name }, sev);
 }
 
 function relTime(iso) {
@@ -414,7 +508,7 @@ function renderTable() {
     const toggle = () => { isOpen ? state.open.delete(id) : state.open.add(id); renderTable(); };
     body.append(el("tr", { class: "main", onclick: toggle, title: "Click to show full advice" },
       el("td", { class: "time", title: new Date(r.$createdAt).toLocaleString() }, relTime(r.$createdAt)),
-      el("td", {}, r.source || "Manual upload"),
+      el("td", {}, el("span", { class: "srv", title: r.source || "Manual upload" }, r.source || "Manual upload")),
       el("td", {}, sevBadge(r.severity)),
       el("td", {}, r.attack_type),
       el("td", { class: "ip" }, r.source_ip),
