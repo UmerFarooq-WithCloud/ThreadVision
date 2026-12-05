@@ -258,3 +258,7 @@ Expected results with the samples:
 - **Least privilege.** The function only has the scopes `files.read` and `rows.write`.
 - **Permissions.** Rows are created with no explicit permissions, so **nobody can read them publicly**. When you build the dashboard, add table-level **read** permissions for authenticated users or a team in Console → Databases → threat_logs → Settings → Permissions. Alternatively, read the rows through a server-side function.
 - If a key ever ends up in chat, a screenshot or git, **rotate it immediately**.
+
+## Contributors
+
+- **Waleed Hassan** ([@waleedhassan-dev](https://github.com/waleedhassan-dev))
