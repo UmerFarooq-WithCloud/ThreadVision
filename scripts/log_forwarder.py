@@ -105,13 +105,11 @@ def upload_chunk(storage, bucket_id, source_name, text, source_tag):
     return result.id, name
 
 
-def collect_targets(args):
+def resolve_targets(args):
+    """Current files to watch. Re-evaluated each cycle so new/rotated files appear."""
     targets = [Path(p) for p in args.files]
     if args.dir:
         targets += sorted(Path(args.dir).glob("*.log"))
-    targets = [t for t in targets if t.is_file()]
-    if not targets:
-        sys.exit("ERROR: no log files found. Pass file path(s) or --dir <folder>.")
     return targets
 
 
@@ -126,18 +124,27 @@ def main():
     parser.add_argument("--source", help="label for this machine (default: its hostname)")
     args = parser.parse_args()
 
+    if not args.files and not args.dir:
+        sys.exit("ERROR: pass file path(s) or --dir <folder>.")
+
     source_tag = (args.source or socket.gethostname() or "server").strip()[:64]
-    targets = collect_targets(args)
     storage, bucket_id = make_storage()
     state = load_state()
+    warned = set()
 
-    print(f"Watching {len(targets)} file(s) as source '{source_tag}', every {args.interval}s. Ctrl+C to stop.")
-    for t in targets:
+    print(f"Watching as source '{source_tag}', every {args.interval}s. Ctrl+C to stop.")
+    for t in resolve_targets(args):
         print(f"  - {t}")
 
     try:
         while True:
-            for path in targets:
+            for path in resolve_targets(args):
+                if not path.exists():
+                    if str(path) not in warned:
+                        print(f"[warn] {path} does not exist yet; waiting for it. "
+                              f"On modern Ubuntu run: sudo apt install -y rsyslog  (creates /var/log/auth.log)")
+                        warned.add(str(path))
+                    continue
                 try:
                     text, state = read_new_bytes(path, state)
                 except FileNotFoundError:
