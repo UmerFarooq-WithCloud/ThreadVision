@@ -54,10 +54,13 @@ soc-threat-analyzer/
 │   ├── deploy_function.py          # creates/updates + deploys the function via the SDK
 │   ├── check_gemini.py             # verifies GEMINI_API_KEY works
 │   ├── log_forwarder.py            # tails a server's logs and ships new lines to the bucket
-│   └── resource_monitor.py         # alerts when CPU / connection load is too high
+│   ├── resource_monitor.py         # alerts when CPU / connection load is too high
+│   ├── metrics_reporter.py         # per-server CPU/RAM/disk/network heartbeat -> server_metrics
+│   └── setup_server_metrics.py     # creates the server_metrics table (run once)
 ├── deploy/
 │   ├── install_forwarder.sh        # install the forwarder as a systemd service (Ubuntu)
 │   ├── install_monitor.sh          # install the resource monitor as a systemd service (Ubuntu)
+│   ├── install_metrics.sh          # install the metrics heartbeat as a systemd service (Ubuntu)
 │   └── threat-forwarder.service    # reference systemd unit
 ├── samples/                        # ssh_bruteforce.log, sql_injection.log, benign.log
 ├── dashboard/
@@ -77,15 +80,32 @@ On each Ubuntu server, as root, from the repo root (with a filled-in `.env`):
 
 ```bash
 # 1. ship auth/web logs -> detects brute force, SQLi, etc.
-sudo bash deploy/install_forwarder.sh /var/log/auth.log ubuntu-server1
+sudo bash deploy/install_forwarder.sh journal ec2-server-01
 
 # 2. alert on high CPU / connection load -> detects DoS, crypto-mining, runaway load
-sudo bash deploy/install_monitor.sh ubuntu-server1 80 100   # name, CPU%, conns-per-IP
+sudo bash deploy/install_monitor.sh ec2-server-01 80 100   # name, CPU%, conns-per-IP
+
+# 3. live metrics heartbeat (CPU/RAM/disk/network) -> EC2 Infrastructure Monitoring cards
+sudo bash deploy/install_metrics.sh ec2-server-01 EC2-Server-01 100.58.202.103
 ```
 
-Both install as systemd services (auto-start on boot, restart on crash). Check them
-with `sudo systemctl status threat-forwarder` / `threat-monitor` and
-`sudo journalctl -u threat-forwarder -f`.
+Use the **same server id** for all three on a given machine (here `ec2-server-01`)
+so the dashboard links the logs, alerts and metrics to one card. On the second
+server use `ec2-server-02` / `13.218.58.202`.
+
+All three install as systemd services (auto-start on boot, restart on crash). Check
+them with `sudo systemctl status threat-forwarder threat-monitor threat-metrics` and
+`sudo journalctl -u threat-metrics -f`.
+
+### EC2 Infrastructure Monitoring
+
+The dashboard shows a dedicated **EC2 Infrastructure Monitoring** section: one card
+per server (public IP, availability, CPU/RAM/disk, network, total logs, failed
+logins, security alerts), a combined overview, and a per-server comparison chart.
+Metrics come from the `server_metrics` table (created once with
+`python scripts/setup_server_metrics.py`) via the `metrics_reporter.py` heartbeat.
+A server whose heartbeat is older than 2.5 minutes shows **NOT CONNECTED / UNKNOWN**
+rather than stale or fabricated numbers.
 
 The agents read `.env` locally, so **no private SSH key or Appwrite key is ever sent
 to this project or to the browser.** Give the servers an Appwrite key scoped to

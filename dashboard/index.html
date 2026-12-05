@@ -270,6 +270,53 @@
   .toast-ip { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--ink-2); margin-top: 2px; }
   .toast-advice { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   [hidden] { display: none !important; }
+
+  /* ---- EC2 infrastructure monitoring ---- */
+  /* Two colorblind-safe categorical hues, assigned to a server by identity (never rank). */
+  :root { --ec2-s1: #257de0; --ec2-s2: #e0792b; }
+  @media (prefers-color-scheme: dark) { :root { --ec2-s1: #4f98f0; --ec2-s2: #f0a24f; } }
+  [data-theme="dark"] { --ec2-s1: #4f98f0; --ec2-s2: #f0a24f; }
+
+  .ec2-section { margin-bottom: 14px; }
+  .ec2-overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .ec2-stat { background: var(--hover); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+  .ec2-stat .n { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+  .ec2-stat .l { font-size: 11px; color: var(--ink-2); margin-top: 2px; }
+  .ec2-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .ec2-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--surface); position: relative; overflow: hidden; }
+  .ec2-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--accent-col, var(--accent)); }
+  .ec2-card.offline { opacity: .82; }
+  .ec2-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .ec2-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--accent-col, var(--accent)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-col, var(--accent)) 22%, transparent); }
+  .ec2-name { font-weight: 700; font-size: 14px; }
+  .ec2-ip { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--ink-2); }
+  .ec2-avail { margin-left: auto; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 3px 8px; border-radius: 999px; }
+  .ec2-avail.up { color: #1c7a43; background: rgba(28,122,67,.14); }
+  .ec2-avail.down { color: var(--sev-critical); background: color-mix(in srgb, var(--sev-critical) 15%, transparent); }
+  .ec2-avail.stale { color: var(--sev-medium); background: color-mix(in srgb, var(--sev-medium) 18%, transparent); }
+  .ec2-meter { margin: 9px 0; }
+  .ec2-meter-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .ec2-meter-top .v { font-weight: 700; }
+  .ec2-meter-track { height: 8px; border-radius: 999px; background: var(--hover); overflow: hidden; }
+  .ec2-meter-fill { height: 100%; border-radius: 999px; min-width: 4px; background: var(--accent-col, var(--accent)); transition: width .5s cubic-bezier(.2,.8,.2,1); }
+  .ec2-meter-fill.warn { background: var(--sev-medium); }
+  .ec2-meter-fill.crit { background: var(--sev-critical); }
+  .ec2-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .ec2-mini { background: var(--hover); border-radius: 9px; padding: 8px; }
+  .ec2-mini .n { font-size: 15px; font-weight: 700; }
+  .ec2-mini .n.alert { color: var(--sev-critical); }
+  .ec2-mini .l { font-size: 10px; color: var(--ink-2); margin-top: 1px; }
+  .ec2-compare { margin-top: 16px; }
+  .ec2-cmp-row { margin-bottom: 11px; }
+  .ec2-cmp-label { font-size: 11px; color: var(--ink-2); margin-bottom: 4px; }
+  .ec2-cmp-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+  .ec2-cmp-key { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .ec2-cmp-track { flex: 1; height: 12px; border-radius: 999px; background: var(--hover); overflow: hidden; }
+  .ec2-cmp-fill { height: 100%; border-radius: 999px; min-width: 3px; }
+  .ec2-cmp-val { width: 92px; text-align: right; font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ec2-legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; font-size: 12px; }
+  .ec2-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .ec2-legend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
 </style>
 </head>
 <body>
@@ -300,6 +347,17 @@
     <div class="card kpi high"><div class="label"><span class="sev-dot" style="background:var(--sev-high)"></span>High</div><div class="value" id="kHigh">–</div><div class="note">investigate soon</div></div>
     <div class="card kpi"><div class="label">Threats detected</div><div class="value" id="kThreats">–</div><div class="note" id="kThreatsNote">&nbsp;</div></div>
     <div class="card kpi"><div class="label">Unique attacker IPs</div><div class="value" id="kIps">–</div><div class="note">excluding "Unknown"</div></div>
+  </section>
+
+  <section class="card ec2-section">
+    <h2>EC2 Infrastructure Monitoring</h2>
+    <div class="ec2-overview" id="ec2Overview"></div>
+    <div class="ec2-cards" id="ec2Cards"></div>
+    <div class="ec2-compare">
+      <h2 style="margin-top:4px">Server comparison</h2>
+      <div class="ec2-legend" id="ec2Legend"></div>
+      <div id="ec2Compare"></div>
+    </div>
   </section>
 
   <section class="grid three">
@@ -357,7 +415,15 @@ const SEV_VAR = {
 };
 const REFRESH_MS = 15000;
 
-const state = { rows: [], filter: "All", search: "", open: new Set(), pendingUploads: 0,
+// The two EC2 lab servers we always show a card for. A card shows live metrics
+// only when its heartbeat row (keyed by this id) is fresh; otherwise NOT CONNECTED.
+const EC2_SERVERS = [
+  { id: "ec2-server-01", name: "EC2-Server-01", ip: "100.58.202.103", color: "--ec2-s1" },
+  { id: "ec2-server-02", name: "EC2-Server-02", ip: "13.218.58.202", color: "--ec2-s2" },
+];
+const METRIC_STALE_MS = 150000; // no heartbeat for 2.5 min -> NOT CONNECTED
+
+const state = { rows: [], metrics: {}, filter: "All", search: "", open: new Set(), pendingUploads: 0,
                 seen: new Set(), firstLoad: true };
 const $ = (id) => document.getElementById(id);
 
@@ -434,6 +500,101 @@ function topCounts(values, limit) {
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, limit)
     .map(([label, count]) => ({ label, count }));
+}
+
+// ---------------------------------------------------------------- EC2 monitoring
+function serverEvents(server) {
+  const ids = new Set([server.id.toLowerCase(), server.name.toLowerCase(), server.ip]);
+  return state.rows.filter((r) => ids.has(String(r.source || "").toLowerCase()) ||
+                                  splitList(r.source_ip).includes(server.ip));
+}
+
+function ec2Mini(n, label, alert) {
+  return el("div", { class: "ec2-mini" },
+    el("div", { class: "n" + (alert ? " alert" : "") }, n),
+    el("div", { class: "l" }, label));
+}
+
+function ec2Meter(label, pct) {
+  const known = typeof pct === "number" && isFinite(pct);
+  const cls = !known ? "" : pct >= 90 ? "crit" : pct >= 75 ? "warn" : "";
+  return el("div", { class: "ec2-meter" },
+    el("div", { class: "ec2-meter-top" },
+      el("span", {}, label), el("span", { class: "v" }, known ? pct.toFixed(0) + "%" : "UNKNOWN")),
+    el("div", { class: "ec2-meter-track" },
+      el("div", { class: "ec2-meter-fill " + cls, style: `width:${known ? Math.min(100, pct) : 0}%` })));
+}
+
+function ec2Card(i) {
+  const s = i.s, m = i.m;
+  const avail = i.online ? el("span", { class: "ec2-avail up" }, "Online")
+             : i.stale ? el("span", { class: "ec2-avail stale", "data-tip": "Last seen " + relTime(m.$updatedAt) }, "Stale")
+             : el("span", { class: "ec2-avail down" }, "Not connected");
+  const net = i.online ? `↓ ${(+m.net_in || 0).toFixed(1)} / ↑ ${(+m.net_out || 0).toFixed(1)} KB/s` : "UNKNOWN";
+  return el("div", { class: "ec2-card" + (i.online ? "" : " offline"), style: `--accent-col:var(${s.color})` },
+    el("div", { class: "ec2-card-head" },
+      el("span", { class: "ec2-dot" }),
+      el("div", {}, el("div", { class: "ec2-name" }, s.name), el("div", { class: "ec2-ip" }, s.ip)),
+      avail),
+    ec2Meter("CPU usage", i.online ? +m.cpu : null),
+    ec2Meter("RAM usage", i.online ? +m.ram : null),
+    ec2Meter("Disk usage", i.online ? +m.disk : null),
+    el("div", { class: "ec2-meter-top", style: "margin-top:8px" },
+      el("span", {}, "Network traffic"), el("span", { class: "v" }, net)),
+    el("div", { class: "ec2-grid" },
+      ec2Mini(i.events, "Total logs"),
+      ec2Mini(i.failed == null ? "—" : i.failed, "Failed logins", i.failed > 0),
+      ec2Mini(i.alerts, "Security alerts", i.alerts > 0)));
+}
+
+function renderEC2Compare(info) {
+  $("ec2Legend").replaceChildren(...info.map((i) =>
+    el("span", {}, el("i", { style: `background:var(${i.s.color})` }), i.s.name)));
+  const metrics = [
+    { label: "CPU usage (%)", get: (i) => i.online ? (+i.m.cpu || 0) : 0, max: 100, fmt: (v) => v.toFixed(0) + "%" },
+    { label: "RAM usage (%)", get: (i) => i.online ? (+i.m.ram || 0) : 0, max: 100, fmt: (v) => v.toFixed(0) + "%" },
+    { label: "Network traffic (KB/s)", get: (i) => i.online ? ((+i.m.net_in || 0) + (+i.m.net_out || 0)) : 0, max: null, fmt: (v) => v.toFixed(1) },
+    { label: "Log generation (per min)", get: (i) => i.online ? (+i.m.log_rate || 0) : 0, max: null, fmt: (v) => v.toFixed(1) },
+  ];
+  $("ec2Compare").replaceChildren(...metrics.map((mt) => {
+    const vals = info.map(mt.get);
+    const max = mt.max || Math.max(...vals, 1);
+    return el("div", { class: "ec2-cmp-row" },
+      el("div", { class: "ec2-cmp-label" }, mt.label),
+      ...info.map((i, idx) => el("div", { class: "ec2-cmp-bar" },
+        el("span", { class: "ec2-cmp-key", style: `background:var(${i.s.color})` }),
+        el("div", { class: "ec2-cmp-track" },
+          el("div", { class: "ec2-cmp-fill", style: `width:${(vals[idx] / max) * 100}%;background:var(${i.s.color})` })),
+        el("span", { class: "ec2-cmp-val" }, i.online ? mt.fmt(vals[idx]) : "—"))));
+  }));
+}
+
+function renderEC2() {
+  const info = EC2_SERVERS.map((s) => {
+    const m = state.metrics[s.id];
+    const age = (m && m.$updatedAt) ? Date.now() - new Date(m.$updatedAt).getTime() : Infinity;
+    const online = !!m && age <= METRIC_STALE_MS;
+    const events = serverEvents(s);
+    const alerts = events.filter((r) => r.severity === "Critical" || r.severity === "High").length;
+    const criticals = events.filter((r) => r.severity === "Critical").length;
+    return { s, m, online, stale: !!m && !online, events: events.length, alerts, criticals,
+             failed: online ? (Number(m.failed_logins) || 0) : null };
+  });
+
+  const connected = info.filter((i) => i.online).length;
+  const stats = [
+    [EC2_SERVERS.length, "Total servers"],
+    [connected, "Connected"],
+    [EC2_SERVERS.length - connected, "Disconnected"],
+    [info.reduce((a, i) => a + i.alerts, 0), "Security events"],
+    [info.reduce((a, i) => a + (i.failed || 0), 0), "Failed logins"],
+    [info.reduce((a, i) => a + (i.online ? (+i.m.log_rate || 0) : 0), 0).toFixed(1), "Logs / min"],
+    [info.reduce((a, i) => a + i.criticals, 0), "Critical alerts"],
+  ];
+  $("ec2Overview").replaceChildren(...stats.map(([n, l]) =>
+    el("div", { class: "ec2-stat" }, el("div", { class: "n" }, n), el("div", { class: "l" }, l))));
+  $("ec2Cards").replaceChildren(...info.map(ec2Card));
+  renderEC2Compare(info);
 }
 
 function renderSummary() {
@@ -586,9 +747,15 @@ async function refresh() {
   if (loading) return;
   loading = true;
   try {
-    const [rows, execs] = await Promise.all([getJSON("/api/rows"), getJSON("/api/executions")]);
+    const [rows, metrics, execs] = await Promise.all([
+      getJSON("/api/rows"),
+      getJSON("/api/metrics").catch(() => ({ items: [] })),
+      getJSON("/api/executions"),
+    ]);
     const before = state.rows.length;
     state.rows = rows;
+    state.metrics = {};
+    (metrics.items || []).forEach((m) => { state.metrics[m.$id] = m; });
     // Pop an alert for each NEW Critical/High row (not on the very first load).
     const fresh = rows.filter((r) => !state.seen.has(r.$id));
     rows.forEach((r) => state.seen.add(r.$id));
@@ -597,7 +764,7 @@ async function refresh() {
            .reverse().forEach(showAlert);
     }
     state.firstLoad = false;
-    renderSummary(); renderChips(); renderTable(); renderExecutions(execs);
+    renderSummary(); renderEC2(); renderChips(); renderTable(); renderExecutions(execs);
     if (state.pendingUploads && rows.length > before) {
       state.pendingUploads = Math.max(0, state.pendingUploads - (rows.length - before));
       setUploadStatus(state.pendingUploads ? "Analysis in progress…" : "Analysis complete: new row added below.", "ok");

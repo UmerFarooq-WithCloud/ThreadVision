@@ -9,6 +9,7 @@ server only listens on 127.0.0.1 (your own computer).
 
 API:
     GET  /api/rows         latest threat_logs rows (up to 500)
+    GET  /api/metrics      live per-server rows from the server_metrics table
     GET  /api/executions   latest 15 executions of the threat-analyzer function
     POST /api/upload       raw file body + header X-File-Name -> uploads to the bucket
 """
@@ -51,6 +52,7 @@ PROJECT_ID = require("APPWRITE_PROJECT_ID")
 DATABASE_ID = os.environ.get("APPWRITE_DATABASE_ID", "6b13b4fb0016ed151f3f").strip()
 TABLE_ID = os.environ.get("APPWRITE_THREAT_LOGS_ID", "threat_logs").strip()
 BUCKET_ID = os.environ.get("APPWRITE_BUCKET_ID", "6b13b48c0035ea7cce40").strip()
+METRICS_TABLE_ID = os.environ.get("APPWRITE_METRICS_ID", "server_metrics").strip()
 
 client = (
     Client()
@@ -77,6 +79,20 @@ def fetch_rows():
     keep = ("$id", "$createdAt", "attack_type", "severity", "source_ip", "advice",
             "source", "file_id", "file_name")
     return [{k: r.get(k) for k in keep if k in r} for r in rows]
+
+
+def fetch_metrics():
+    try:
+        res = client.call("get", f"/tablesdb/{DATABASE_ID}/tables/{METRICS_TABLE_ID}/rows",
+                          HEADERS, {"queries": [Query.limit(100)]})
+    except AppwriteException as exc:
+        if exc.code in (401, 404):  # table missing or key lacks access
+            return {"available": False, "items": []}
+        raise
+    keep = ("$id", "$updatedAt", "server_name", "public_ip", "cpu", "ram", "disk",
+            "net_in", "net_out", "log_rate", "failed_logins")
+    return {"available": True,
+            "items": [{k: r.get(k) for k in keep if k in r} for r in res.get("rows", [])]}
 
 
 def fetch_executions():
@@ -138,6 +154,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, (HERE / "index.html").read_bytes(), "text/html; charset=utf-8")
         elif path == "/api/rows":
             self._api(fetch_rows)
+        elif path == "/api/metrics":
+            self._api(fetch_metrics)
         elif path == "/api/executions":
             self._api(fetch_executions)
         else:
