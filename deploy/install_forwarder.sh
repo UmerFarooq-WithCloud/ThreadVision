@@ -83,9 +83,10 @@ StandardError=journal
 WantedBy=multi-user.target
 EOF
 
-echo ">> Enabling and starting the service..."
+echo ">> Enabling and (re)starting the service..."
 systemctl daemon-reload
-systemctl enable --now "${SERVICE_NAME}.service"
+systemctl enable "${SERVICE_NAME}.service"
+systemctl restart "${SERVICE_NAME}.service"
 sleep 2
 systemctl --no-pager --full status "${SERVICE_NAME}.service" || true
 
