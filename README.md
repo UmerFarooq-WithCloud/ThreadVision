@@ -262,3 +262,4 @@ Expected results with the samples:
 ## Contributors
 
 - **Waleed Hassan** ([@waleedhassan-dev](https://github.com/waleedhassan-dev))
+- **Umer Farooq** ([@UmerFarooq-WithCloud](https://github.com/UmerFarooq-WithCloud))
